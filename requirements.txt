@@ -1,0 +1,30 @@
+# OpenAI API (Realtime, Whisper, Vision)
+openai>=1.0.0
+websockets>=12.0
+
+# Tavily API (Web検索用)
+tavily-python>=0.3.0
+
+# Audio handling
+pyaudio
+pyalsaaudio
+numpy
+
+# Environment variables
+python-dotenv
+
+# Gmail API
+google-api-python-client
+google-auth-httplib2
+google-auth-oauthlib
+
+# GPIO (Raspberry Pi)
+gpiozero
+# lgpio - システムのpython3-lgpioを使用
+
+# HTTP requests (Firebase)
+requests
+
+# WebRTC (Video calls)
+aiortc
+aiohttp
