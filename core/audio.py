@@ -296,3 +296,44 @@ def get_secure_audio_config() -> dict:
     except (ValueError, TypeError):
         return default_config
 
+
+
+# === DNA-commit auto-generated ===
+import hashlib
+import logging
+
+    def create_secure_audio_buffer(self, audio_data: bytes, user_id: str = None) -> Optional[bytes]:
+        """セキュアな音声バッファを作成（プライバシー保護付き）"""
+        try:
+            # 入力値バリデーション
+            if not isinstance(audio_data, bytes) or len(audio_data) == 0:
+                logging.warning("Invalid audio data provided")
+                return None
+            
+            if user_id and not isinstance(user_id, str):
+                logging.warning("Invalid user_id type")
+                return None
+            
+            # 音声データサイズ制限（DoS攻撃防止）
+            max_size = getattr(Config, 'MAX_AUDIO_BUFFER_SIZE', 10 * 1024 * 1024)  # 10MB
+            if len(audio_data) > max_size:
+                logging.warning("Audio data exceeds maximum allowed size")
+                return None
+            
+            # プライバシー保護のためのハッシュ生成（ログ用）
+            data_hash = hashlib.sha256(audio_data[:1024]).hexdigest()[:8]
+            
+            # セキュアなwavバッファ作成
+            wav_buffer = io.BytesIO()
+            with wave.open(wav_buffer, 'wb') as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(16000)  # 標準サンプリングレート
+                wf.writeframes(audio_data)
+            
+            logging.info(f"Secure audio buffer created (hash: {data_hash})")
+            return wav_buffer.getvalue()
+            
+        except Exception as e:
+            logging.error(f"Failed to create secure audio buffer: {type(e).__name__}")
+            return None
