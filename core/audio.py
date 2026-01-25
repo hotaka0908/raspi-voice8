@@ -477,3 +477,53 @@ import json
         except Exception as e:
             logging.error(f"Failed to create structured audio command: {type(e).__name__}")
             return None
+
+
+# === DNA-commit auto-generated ===
+import logging
+def validate_audio_quality(audio_data: bytes, sample_rate: int = 16000) -> dict:
+    """
+    オーディオ品質を評価し、AI音声認識の信頼性スコアを算出
+    
+    Args:
+        audio_data: バイナリオーディオデータ
+        sample_rate: サンプリングレート（デフォルト16000Hz）
+    
+    Returns:
+        dict: 品質メトリクス（quality_score, snr_db, clipping_ratio, trust_level）
+    """
+    try:
+        # 入力バリデーション
+        if not isinstance(audio_data, bytes) or len(audio_data) == 0:
+            logging.warning("Invalid audio data for quality validation")
+            return {"quality_score": 0.0, "snr_db": -float('inf'), "clipping_ratio": 1.0, "trust_level": "low"}
+        
+        if not isinstance(sample_rate, int) or sample_rate <= 0 or sample_rate > 192000:
+            sample_rate = 16000  # セキュアなデフォルト値
+        
+        # オーディオデータを数値配列に変換
+        audio_array = np.frombuffer(audio_data, dtype=np.int16).astype(np.float32)
+        
+        if len(audio_array) == 0:
+            return {"quality_score": 0.0, "snr_db": -float('inf'), "clipping_ratio": 1.0, "trust_level": "low"}
+        
+        # SNR計算（信号対雑音比）
+        signal_power = np.mean(audio_array ** 2)
+        noise_threshold = np.percentile(np.abs(audio_array), 10)  # 下位10%を雑音とみなす
+        snr_db = 10 * np.log10(max(signal_power / max(noise_threshold ** 2, 1e-10), 1e-10))
+        
+        # クリッピング率計算
+        clipping_ratio = np.sum(np.abs(audio_array) >= 32767) / len(audio_array)
+        
+        # 品質スコア算出（0.0-1.0）
+        quality_score = min(1.0, max(0.0, (snr_db + 10) / 40)) * (1.0 - clipping_ratio)
+        trust_level = "high" if quality_score > 0.7 else "medium" if quality_score > 0.4 else "low"
+        
+        return {"quality_score": round(quality_score, 3), "snr_db": round(snr_db, 1), 
+                "clipping_ratio": round(clipping_ratio, 3), "trust_level": trust_level}
+        
+    except Exception as e:
+        logging.error(f"Audio quality validation failed: {type(e).__name__}")
+        return {"quality_score": 0.0, "snr_db": -float('inf'), "clipping_ratio": 1.0, "trust_level": "low"}
+
+
