@@ -432,3 +432,48 @@ def validate_audio_quality(audio_data: bytes, sample_rate: int = 16000) -> dict:
         return {"quality_score": 0.0, "snr_db": -float('inf'), "clipping_ratio": 1.0, "trust_level": "low"}
 
 
+
+
+# === DNA-commit auto-generated ===
+import json
+
+    def create_structured_audio_command(self, audio_data: bytes, context: Optional[dict] = None) -> Optional[dict]:
+        """音声データを構造化されたコマンド形式に変換
+        
+        Claude function callingで使用するための構造化された音声コマンドを生成
+        """
+        if not audio_data or not isinstance(audio_data, bytes):
+            logging.warning("Invalid audio data provided")
+            return None
+            
+        try:
+            # 音声データのメタ情報を安全に抽出
+            audio_length = len(audio_data)
+            if audio_length < 1024 or audio_length > 10 * 1024 * 1024:  # 1KB-10MB範囲チェック
+                logging.warning(f"Audio data size out of range: {audio_length} bytes")
+                return None
+                
+            # コンテキスト情報の検証とサニタイズ
+            safe_context = {}
+            if context and isinstance(context, dict):
+                for key, value in context.items():
+                    if isinstance(key, str) and len(key) <= 50:
+                        safe_key = ''.join(c for c in key if c.isalnum() or c in '_-')
+                        if isinstance(value, (str, int, float, bool)) and str(value)[:200]:
+                            safe_context[safe_key] = str(value)[:200]
+            
+            # 構造化されたコマンドオブジェクトを生成
+            structured_command = {
+                "audio_hash": hash(audio_data) & 0x7FFFFFFF,  # 正の整数に制限
+                "audio_size": audio_length,
+                "sample_rate": 16000,
+                "channels": 1,
+                "context": safe_context,
+                "timestamp": int(np.datetime64('now').astype(np.int64) / 1000000)  # milliseconds
+            }
+            
+            return structured_command
+            
+        except Exception as e:
+            logging.error(f"Failed to create structured audio command: {type(e).__name__}")
+            return None
