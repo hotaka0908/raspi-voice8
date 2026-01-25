@@ -263,3 +263,36 @@ def generate_notification_sound() -> Optional[bytes]:
         return wav_buffer.getvalue()
     except Exception:
         return None
+
+
+# === DNA-commit auto-generated ===
+import os
+def get_secure_audio_config() -> dict:
+    """環境変数から安全にオーディオ設定を取得"""
+    try:
+        # デフォルト設定
+        default_config = {
+            'sample_rate': 16000,
+            'chunk_size': 1024,
+            'channels': 1,
+            'format': pyaudio.paInt16,
+            'input_device_id': None,
+            'output_device_id': None,
+            'noise_threshold': 500
+        }
+        
+        # 環境変数から設定を取得（バリデーション付き）
+        sample_rate = int(os.getenv('AUDIO_SAMPLE_RATE', default_config['sample_rate']))
+        chunk_size = int(os.getenv('AUDIO_CHUNK_SIZE', default_config['chunk_size']))
+        noise_threshold = int(os.getenv('AUDIO_NOISE_THRESHOLD', default_config['noise_threshold']))
+        
+        # 範囲チェック
+        sample_rate = max(8000, min(48000, sample_rate))
+        chunk_size = max(256, min(8192, chunk_size))
+        noise_threshold = max(0, min(10000, noise_threshold))
+        
+        default_config.update({'sample_rate': sample_rate, 'chunk_size': chunk_size, 'noise_threshold': noise_threshold})
+        return default_config
+    except (ValueError, TypeError):
+        return default_config
+
